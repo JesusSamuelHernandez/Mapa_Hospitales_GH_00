@@ -1,3 +1,5 @@
+import CONFIG from './config.js';
+
 // CONFIGURACIÓN INICIAL
 mapboxgl.accessToken = CONFIG.MAPBOX_TOKEN;
 
