@@ -1,0 +1,8 @@
+        listo - solo agregamos las existencias, es decir no agregamso los registros sin existencias
+-seria bueno agregar la demanda
+-agregar tiempos de recorrido de una unidad a otra?
+        listo -como hacer zoom seleccionando el poligono del estado?
+- cambiar los marcadores a algo 3d 
+- al hacer clic en una unidad se debe mostrar algo como el inventario
+-cuando tenemos seleccionada una clave y queremos movernos a una entidad con un clic avaces no 
+    se mueve porque esa entidad no tiene ese medicamento
