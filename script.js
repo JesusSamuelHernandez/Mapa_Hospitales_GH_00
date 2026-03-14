@@ -339,7 +339,7 @@ function inicializarCapas() {
         }
     });
 
-    // Event listeners de hover y popup — solo se registran una vez
+    // Event listeners de hover y popup — solo se registran una vez (un pequeño cambio)
     if (!listenersCapasConfigurados) {
         map.on('mousemove', 'estados-fill', (e) => {
             map.getCanvas().style.cursor = 'pointer';
