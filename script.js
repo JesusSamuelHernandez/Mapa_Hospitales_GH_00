@@ -722,3 +722,5 @@ function actualizarPanelRuta() {
         el.textContent = `${origenRuta.nombre} → ${destinoRuta.nombre}`;
     }
 }
+
+//vamos a agregar un pequeño cambio para probar el deploy automático desde GitHub a Vercel, no es nada importante, solo es para verificar que el proceso funciona correctamente.
