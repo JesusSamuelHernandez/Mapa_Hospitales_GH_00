@@ -4,6 +4,7 @@ on:
   push:
     branches: [ main ]
 
+# ESTA ES LA CLAVE: Permisos a nivel de JOB
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
@@ -13,17 +14,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: List files (Diagnostic)
-        run: ls -R
-
       - name: Inject Mapbox Token
         run: |
-          # Verificamos si el archivo existe antes de usar sed
           if [ -f "config.js" ]; then
             sed -i "s/TOKEN_REPLACE_ME/${{ secrets.MAPBOX_TOKEN }}/g" config.js
-            echo "Token inyectado correctamente."
+            echo "✅ Token inyectado."
           else
-            echo "Error: No se encontró el archivo config.js en la raíz."
+            echo "❌ No se encontró config.js"
             exit 1
           fi
 
