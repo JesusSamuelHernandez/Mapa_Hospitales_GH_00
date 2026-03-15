@@ -4,7 +4,6 @@ on:
   push:
     branches: [ main ]
 
-# ESTA ES LA CLAVE: Permisos a nivel de JOB
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
@@ -13,19 +12,22 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false # Evita conflictos de credenciales
 
       - name: Inject Mapbox Token
         run: |
           if [ -f "config.js" ]; then
             sed -i "s/TOKEN_REPLACE_ME/${{ secrets.MAPBOX_TOKEN }}/g" config.js
-            echo "✅ Token inyectado."
+            echo "✅ Token inyectado en config.js"
           else
-            echo "❌ No se encontró config.js"
+            echo "❌ Error: config.js no encontrado"
             exit 1
           fi
 
       - name: Deploy to GitHub Pages
         uses: JamesIves/github-pages-deploy-action@v4
         with:
-          folder: .
-          branch: gh-pages
+          folder: .           # Sube todo el contenido de la raíz
+          branch: gh-pages    # Rama de destino
+          token: ${{ secrets.GITHUB_TOKEN }} # Usa el token nativo de la sesión
