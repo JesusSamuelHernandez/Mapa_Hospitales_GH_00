@@ -724,3 +724,4 @@ function actualizarPanelRuta() {
 }
 
 //vamos a agregar un pequeño cambio para probar el deploy automático desde GitHub a Vercel, no es nada importante, solo es para verificar que el proceso funciona correctamente.
+//otro pequeño cambio para verificar que el deploy automático funciona correctamente, esto no afecta en nada la funcionalidad del código, es solo para probar el proceso de deploy automático desde GitHub a Vercel.
