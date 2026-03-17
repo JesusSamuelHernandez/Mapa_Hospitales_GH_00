@@ -1,11 +1,11 @@
 # Token y configuración sensible
-# config.js
+config.js
 
 # Archivos de datos generados (pueden ser grandes o sensibles)
-# data/hospitales.json
-# data/medicamentos.json
-# data/existencias.json
-# data/CLUES_COORD.xlsx
+data/hospitales.json
+data/medicamentos.json
+data/existencias.json
+data/CLUES_COORD.xlsx
 
 # Configuración local del IDE
 .claude/
