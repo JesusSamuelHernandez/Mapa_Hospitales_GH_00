@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa de Abasto - IMSS BIENESTAR</title>
+    
+    <script src="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v2.14.1/mapbox-gl.css" rel="stylesheet" />
+    
+    <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+    <div id="console">
+        <h1>Control de Existencias</h1>
+        
+        <div class="session">
+            <h2>1. Seleccionar Medicamento</h2>
+            <div class="autocomplete-wrapper">
+                <input type="text" id="busqueda-med" placeholder="Buscar clave o descripción..." autocomplete="off">
+                <div id="lista-med" class="lista-sugerencias" style="display:none;"></div>
+            </div>
+            <div id="med-seleccionado" style="display:none;">
+                <span id="med-seleccionado-texto"></span>
+                <button id="btn-limpiar-med" title="Quitar selección">×</button>
+            </div>
+            <!-- Select oculto para mantener la lógica existente -->
+            <select id="selector-medicamento" style="display:none;">
+                <option value="">Vista General (Todos los hospitales)</option>
+            </select>
+        </div>
+
+        <div class="session">
+            <h2>2. Seleccionar Estado</h2>
+            <select id="selector-estado">
+                <option value="">Todos los estados</option>
+            </select>
+            <button id="btn-todos-estados" style="display:none;">← Todos los estados</button>
+        </div>
+
+
+        <div class="session">
+            <div id="contador">Cargando datos del sistema...</div>
+            <button id="btn-restablecer">Restablecer filtros</button>
+        </div>
+
+        <div class="session" id="leyenda-semaforo" style="display:none;">
+            <h2>Cobertura</h2>
+            <div class="leyenda-item"><span class="dot dot-verde"></span> >= 0.75 x</div>
+            <div class="leyenda-item"><span class="dot dot-amarillo"></span> 0.50 – 0.74 x</div>
+            <div class="leyenda-item"><span class="dot dot-rojo"></span> <= 0.49 x</div>
+            <div class="leyenda-item"><span class="dot dot-gris"></span> Sin demanda</div>
+        </div>
+
+        <div class="session" id="panel-ruta" style="display:none;">
+            <h2>Ruta entre hospitales</h2>
+            <div id="ruta-estado" class="ruta-estado-texto"></div>
+            <div id="ruta-info" style="display:none;">
+                <div class="ruta-dato">📏 Distancia: <strong id="ruta-distancia">-</strong></div>
+                <div class="ruta-dato">⏱ Tiempo est.: <strong id="ruta-tiempo">-</strong></div>
+            </div>
+            <button id="btn-limpiar-ruta">✕ Limpiar ruta</button>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <button id="btn-modo" title="Cambiar a modo oscuro">🌙</button>
+    <button id="btn-ruta" title="Calcular ruta entre hospitales">🗺</button>
+
+    <script type="module" src="config.js"></script>
+    <script type="module" src="script.js"></script>
+
+    <!-- ═══════════════════════════════════════════
+         ONBOARDING / TOUR
+    ════════════════════════════════════════════ -->
+    <div id="ob-overlay"></div>
+    <div id="ob-highlight"></div>
+
+    <div id="ob-card">
+        <div class="ob-dots">
+            <span class="ob-dot active"></span>
+            <span class="ob-dot"></span>
+            <span class="ob-dot"></span>
+            <span class="ob-dot"></span>
+        </div>
+        <span class="ob-icon" id="ob-icon"></span>
+        <h3 id="ob-title"></h3>
+        <p id="ob-body"></p>
+        <div class="ob-actions">
+            <button id="ob-skip">Omitir tour</button>
+            <button id="ob-next">Siguiente →</button>
+        </div>
+    </div>
+
+    <script>
+    (function initOnboarding() {
+
+        var STEPS = [
+            {
+                icon: '⚠️',
+                title: 'Aviso importante',
+                body: 'Los datos de medicamentos y existencias presentados en este dashboard son ficticios y tienen fines estrictamente demostrativos para visualización. No representan la situación real de las unidades médicas.',
+                target: null,
+                disclaimer: true
+            },
+            {
+                icon: '🗺️',
+                title: 'Selección de región',
+                body: 'Puede filtrar por entidad federativa usando este selector o haciendo clic directamente sobre el estado en el mapa.',
+                target: '#selector-estado',
+                disclaimer: false
+            },
+            {
+                icon: '💊',
+                title: 'Consulta de Abasto',
+                body: 'Busque medicamentos específicos por su clave de medicamento o descripción para visualizar su disponibilidad.',
+                target: '#busqueda-med',
+                disclaimer: false
+            },
+            {
+                icon: '🛣️',
+                title: 'Logística y Cobertura',
+                body: 'Calcule rutas de suministro en tiempo y distancia seleccionando una unidad de origen y un destino.',
+                target: '#btn-ruta',
+                disclaimer: false
+            }
+        ];
+
+        var current    = 0;
+        var overlay    = document.getElementById('ob-overlay');
+        var highlight  = document.getElementById('ob-highlight');
+        var card       = document.getElementById('ob-card');
+        var iconEl     = document.getElementById('ob-icon');
+        var titleEl    = document.getElementById('ob-title');
+        var bodyEl     = document.getElementById('ob-body');
+        var nextBtn    = document.getElementById('ob-next');
+        var skipBtn    = document.getElementById('ob-skip');
+        var dots       = document.querySelectorAll('.ob-dot');
+
+        function render(index) {
+            var step = STEPS[index];
+
+            iconEl.textContent  = step.icon;
+            titleEl.textContent = step.title;
+            bodyEl.textContent  = step.body;
+            nextBtn.textContent = (index === STEPS.length - 1) ? 'Entendido ✓' : 'Siguiente →';
+
+            dots.forEach(function(d, i) {
+                d.classList.toggle('active', i === index);
+            });
+
+            card.classList.toggle('is-disclaimer', !!step.disclaimer);
+
+            if (step.target) {
+                var el = document.querySelector(step.target);
+                if (el) {
+                    var pad  = 10;
+                    var rect = el.getBoundingClientRect();
+
+                    highlight.style.display = 'block';
+                    highlight.style.left    = (rect.left   - pad) + 'px';
+                    highlight.style.top     = (rect.top    - pad) + 'px';
+                    highlight.style.width   = (rect.width  + pad * 2) + 'px';
+                    highlight.style.height  = (rect.height + pad * 2) + 'px';
+
+                    placeCard(rect);
+                }
+            } else {
+                highlight.style.display = 'none';
+                centerCard();
+            }
+        }
+
+        function centerCard() {
+            card.style.left      = '50%';
+            card.style.top       = '50%';
+            card.style.bottom    = '';
+            card.style.transform = 'translate(-50%, -50%)';
+        }
+
+        function placeCard(rect) {
+            var W      = window.innerWidth;
+            var H      = window.innerHeight;
+            var cW     = card.offsetWidth  || 320;
+            var cH     = card.offsetHeight || 230;
+            var margin = 20;
+
+            card.style.transform = '';
+            card.style.bottom    = '';
+
+            /* Intentar a la derecha del objetivo */
+            var left = rect.right + margin;
+            var top  = rect.top;
+
+            /* Si se sale por la derecha, colocar debajo */
+            if (left + cW > W - margin) {
+                left = Math.max(margin, rect.left);
+                top  = rect.bottom + margin;
+            }
+
+            /* Sujetar verticalmente */
+            if (top + cH > H - margin) top = H - cH - margin;
+            if (top < margin)           top = margin;
+            /* Sujetar horizontalmente */
+            if (left + cW > W - margin) left = W - cW - margin;
+
+            card.style.left = left + 'px';
+            card.style.top  = top  + 'px';
+        }
+
+        function close() {
+            overlay.classList.add('fade-out');
+            card.classList.add('fade-out');
+            highlight.style.display = 'none';
+            setTimeout(function () {
+                overlay.style.display = 'none';
+                card.style.display    = 'none';
+            }, 560);
+        }
+
+        nextBtn.addEventListener('click', function () {
+            current++;
+            if (current >= STEPS.length) close();
+            else render(current);
+        });
+
+        skipBtn.addEventListener('click', close);
+
+        /* Iniciar en el primer paso */
+        render(0);
+
+    })();
+    </script>
+
+</body>
+</html>
